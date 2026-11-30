@@ -30,9 +30,9 @@ let showCh=Object.assign(Object.fromEntries(CHAPS.map(c=>[c.k,true])),LS.get('ma
 let hideDone=LS.get('mapaEsconderFeitos',false);
 let soAgora=LS.get('mapaAgora',false);
 let zona='todas';
-let ZDATA=null, zoneLayer=null, secOpen=Object.assign({mostrar:true,zonas:true,cats:true,chaps:true},LS.get('mapaSec',{}));
-let branchOpen=LS.get('mapaZonaRamos',{});
+let ZDATA=null, zoneLayer=null;
 let setPainel=()=>{};
+const zMemo=new Map();
 
 function migrateZona(z){
   if(!z||z==='todas')return 'todas';
@@ -124,6 +124,8 @@ function districtAt(x,y){
 }
 function zoneOf(x,y,ids,text){
   if(!ZDATA)return ['todas'];
+  const ck=(x!=null&&y!=null)?(Math.round(x*1000)+','+Math.round(y*1000)):'';
+  if(ck&&zMemo.has(ck))return zMemo.get(ck);
   let leaf=null;
   const d=districtAt(x,y);
   if(d){
@@ -137,8 +139,10 @@ function zoneOf(x,y,ids,text){
   if(!leaf&&text){
     for(const [re,k] of TEXTZ){if(re.test(text)){leaf=k;break}}
   }
-  if(!leaf)return ['sem'];
-  return ancestors(leaf);
+  if(!leaf){const miss=['sem'];if(ck)zMemo.set(ck,miss);return miss}
+  const keys=ancestors(leaf);
+  if(ck)zMemo.set(ck,keys);
+  return keys;
 }
 function inZona(x,y,ids,text){
   if(zona==='todas')return true;
@@ -162,11 +166,32 @@ function capAgora(){
  if(typeof data==='undefined'||!data||!data.catalog)return null;
  const mains=Object.values(data.catalog.items).filter(it=>it.is_main||it.kind==='main');
  const first=mains.find(it=>!it.done);
- return first&&first.chap_n?('cap'+first.chap_n):null;
+ if(!first||first.chap_n==null)return null;
+ const n=+first.chap_n;
+ if(n>=1&&n<=5)return 'cap'+n;
+ if(n===6)return 'depois';
+ return 'porconfirmar';
 }
 const $m=s=>document.querySelector(s);
 const view=document.createElement('div');view.id='mapa';
-view.innerHTML=`<div id="lmap"></div><button class="mtoggle" id="mtoggle" aria-controls="mpanel" aria-expanded="false">☰ Filtros</button><aside class="mpanel" id="mpanel" aria-label="Filtros do mapa"><div class="mph"><b>Filtros</b><button class="mx" id="mclose" aria-label="Recolher filtros">×</button></div><input class="search" id="mq" type="search" placeholder="Procurar por nome…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Procurar no mapa"><p class="msummary" id="msummary"></p><button type="button" class="mlimpa" id="mlimpa">Limpar filtros</button><div class="mpanel-body"><section class="msec" data-sec="mostrar"><button type="button" class="msec-h" data-tog="mostrar"><span class="chv">▾</span> Mostrar</button><div class="msec-b mstate"><button class="chip" id="magora" aria-pressed="false">O que posso fazer agora</button><button class="chip" id="mhide" aria-pressed="false">Só por fazer</button><button class="chip" id="msem">Sem posição no mapa</button></div></section><section class="msec" data-sec="zonas"><button type="button" class="msec-h" data-tog="zonas"><span class="chv">▾</span> Zonas</button><div class="msec-b"><div class="ztree" id="mzonas" role="group" aria-label="Zona"></div></div></section><section class="msec" data-sec="cats"><button type="button" class="msec-h" data-tog="cats"><span class="chv">▾</span> Categorias<span class="msec-tools"><button type="button" data-all="cats" data-on="1">Todos</button><button type="button" data-all="cats" data-on="0">Nenhum</button></span></button><div class="msec-b"><div class="mchips" id="mchips"></div></div></section><section class="msec" data-sec="chaps"><button type="button" class="msec-h" data-tog="chaps"><span class="chv">▾</span> Missões por capítulo<span class="msec-tools"><button type="button" data-all="chaps" data-on="1">Todos</button><button type="button" data-all="chaps" data-on="0">Nenhum</button></span></button><div class="msec-b"><div class="mchips mchaps" id="mchaps" role="group" aria-label="Missões por capítulo"></div></div></section></div></aside><div id="msheet" role="dialog" aria-label="Detalhes"></div>`;
+view.innerHTML=`<div id="lmap"></div>
+<button class="mtoggle" id="mtoggle" aria-controls="mpanel" aria-expanded="false">Filtros<span class="mdot" id="mdot" hidden></span></button>
+<aside class="mpanel" id="mpanel" hidden aria-label="Filtros do mapa">
+  <div class="mph"><b>Filtros</b><button class="mx" id="mclose" aria-label="Fechar filtros">×</button></div>
+  <input class="search" id="mq" type="search" placeholder="Procurar no mapa…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Procurar no mapa">
+  <label class="mzwrap"><span class="mlab">Zona</span><select id="mzona" aria-label="Zona"></select></label>
+  <div class="mcats" id="mchips" role="group" aria-label="Categorias"></div>
+  <div class="mquick">
+    <button class="chip" id="mhide" aria-pressed="false">Só por fazer</button>
+    <button class="chip" id="magora" aria-pressed="false">Agora</button>
+  </div>
+  <button type="button" class="mlink" id="msem">Sem posição no mapa</button>
+  <div class="mchrow"><span class="mlab">Capítulos</span><span class="msec-tools"><button type="button" data-all="chaps" data-on="1">Todos</button><button type="button" data-all="chaps" data-on="0">Nenhum</button></span></div>
+  <div class="mchaps" id="mchaps" role="group" aria-label="Capítulos"></div>
+  <button type="button" class="mlimpa" id="mlimpa">Limpar filtros</button>
+  <p class="msummary" id="msummary"></p>
+</aside>
+<div id="msheet" role="dialog" aria-label="Detalhes"></div>`
 document.querySelector('main').appendChild(view);
 function loadLeaflet(){
  if(leafletP)return leafletP;
@@ -277,34 +302,33 @@ function zoneStats(){
   }
   return st;
 }
+function zoneHas(st,n){
+  if((st[n.k]||{}).t)return true;
+  return (n.kids||[]).some(ch=>zoneHas(st,ch));
+}
 function renderZonas(){
-  const box=$m('#mzonas'); if(!box||!ZDATA)return;
+  const sel=$m('#mzona'); if(!sel||!ZDATA)return;
   const st=zoneStats();
-  const parts=[];
-  const addBtn=(n,depth,hasKids)=>{
+  const parts=['<option value="todas">Todas as zonas'+(st.todas.t?` (${st.todas.d}/${st.todas.t})`:'')+'</option>'];
+  const walk=(n,prefix)=>{
+    if(!zoneHas(st,n))return;
     const s=st[n.k]||{t:0,d:0};
-    if(s.t===0&&!hasKids)return;
-    const cls='zrow'+(depth===1?' child':depth>=2?' gchild':'');
-    const open=branchOpen[n.k]!==false;
-    const tw=hasKids?`<button type="button" class="ztw" data-branch="${n.k}" aria-expanded="${open}" aria-label="${open?'Recolher':'Expandir'} ${esc(n.n)}">${open?'▾':'▸'}</button>`:`<button type="button" class="ztw" hidden></button>`;
-    parts.push(`<div class="${cls}">${tw}<button type="button" class="zbtn" data-z="${n.k}" aria-pressed="${zona===n.k}"><span>${esc(n.n)}</span><small>${s.t?`${s.d}/${s.t}`:'0'}</small></button></div>`);
-    if(hasKids){
-      parts.push(`<div class="zkids${open?'':' shut'}" data-kids="${n.k}">`);
-      n.kids.forEach(ch=>addBtn(ch,depth+1,!!(ch.kids&&ch.kids.length)));
-      parts.push(`</div>`);
-    }
+    const label=(prefix?prefix+' · ':'')+n.n+(s.t?` (${s.d}/${s.t})`:'');
+    parts.push(`<option value="${esc(n.k)}">${esc(label)}</option>`);
+    (n.kids||[]).forEach(ch=>walk(ch, n.k===ch.k?prefix:n.n));
   };
-  const ts=st.todas;
-  parts.push(`<div class="zrow"><button type="button" class="ztw" hidden></button><button type="button" class="zbtn" data-z="todas" aria-pressed="${zona==='todas'}"><span>Todas as zonas</span><small>${ts.t?`${ts.d}/${ts.t}`:'0'}</small></button></div>`);
   (ZDATA.tree||[]).forEach(n=>{
+    if(!zoneHas(st,n))return;
+    parts.push(`<optgroup label="${esc(n.n)}">`);
     const s=st[n.k]||{t:0,d:0};
-    const childHas=(n.kids||[]).some(ch=>(st[ch.k]||{}).t);
-    if(s.t===0&&!childHas)return;
-    addBtn(n,0,!!(n.kids&&n.kids.length));
+    parts.push(`<option value="${esc(n.k)}">${esc(n.n+(s.t?` (${s.d}/${s.t})`:''))}</option>`);
+    (n.kids||[]).forEach(ch=>walk(ch,''));
+    parts.push('</optgroup>');
   });
-  const sem=st.sem;
-  if(sem.t)parts.push(`<div class="zrow"><button type="button" class="ztw" hidden></button><button type="button" class="zbtn" data-z="sem" aria-pressed="${zona==='sem'}"><span>Sem zona</span><small>${sem.d}/${sem.t}</small></button></div>`);
-  box.innerHTML=parts.join('');
+  if(st.sem&&st.sem.t)parts.push(`<option value="sem">Sem zona (${st.sem.d}/${st.sem.t})</option>`);
+  sel.innerHTML=parts.join('');
+  sel.value=zona;
+  if(sel.value!==zona){zona='todas';sel.value='todas'}
 }
 function summaryText(){
   const bits=[];
@@ -324,22 +348,21 @@ function summaryText(){
 }
 function chips(){
   const st=catStats(),cst=chapStats();
-  if($m('#mchips'))$m('#mchips').innerHTML=CATS.map(c=>`<button class="mchip" data-k="${c.k}" aria-pressed="${!!show[c.k]}"><i style="background:${c.c}"></i>${chipLabel(c.n,st[c.k])}</button>`).join('');
-  if($m('#mchaps'))$m('#mchaps').innerHTML=CHAPS.map(c=>`<button class="mchip" data-ch="${c.k}" aria-pressed="${!!showCh[c.k]}">${chipLabel(c.n,cst[c.k])}</button>`).join('');
+  if($m('#mchips'))$m('#mchips').innerHTML=CATS.map(c=>`<button type="button" class="mcat" data-k="${c.k}" aria-pressed="${!!show[c.k]}"><i style="background:${c.c}"></i><span class="mn">${esc(c.n)}</span><small>${st[c.k].d}/${st[c.k].t}</small></button>`).join('');
+  const short={cap1:'1',cap2:'2',cap3:'3',cap4:'4',cap5:'5',depois:'Fim',porconfirmar:'?'};
+  if($m('#mchaps'))$m('#mchaps').innerHTML=CHAPS.map(c=>`<button type="button" class="mchip" data-ch="${c.k}" aria-pressed="${!!showCh[c.k]}" title="${esc(c.n)}">${short[c.k]||c.n}</button>`).join('');
   if($m('#mhide'))$m('#mhide').setAttribute('aria-pressed',hideDone);
   if($m('#magora'))$m('#magora').setAttribute('aria-pressed',!!soAgora);
   renderZonas();
   let T=0,D=0;
   for(const c of CATS)if(show[c.k]){T+=st[c.k].t;D+=st[c.k].d}
-  if($m('#msummary'))$m('#msummary').textContent=(T?`${D} de ${T} visíveis`:'Nenhuma categoria ligada')+' · '+summaryText();
-  if($m('#mlimpa'))$m('#mlimpa').disabled=!filtersDirty();
-  document.querySelectorAll('#mpanel .msec').forEach(sec=>{
-    sec.classList.toggle('shut',secOpen[sec.dataset.sec]===false);
-  });
+  if($m('#msummary'))$m('#msummary').textContent=(T?`${D} de ${T} visíveis`:'Nenhuma categoria ligada')+(filtersDirty()?' · '+summaryText():'');
+  if($m('#mlimpa'))$m('#mlimpa').hidden=$m('#mlimpa').disabled=!filtersDirty();
+  if($m('#mdot'))$m('#mdot').hidden=!filtersDirty();
 }
 function draw(){
   if(!map)return;
-  const R=resolve(),q=$m('#mq').value.trim().toLowerCase();
+  const R=resolve(),q=(($m('#mq')&&$m('#mq').value)||'').trim().toLowerCase();
   for(const k in layers)layers[k].clearLayers();
   markers=[];
   const add=(k,pt,ll,o,label)=>{const mk=L.circleMarker(ll,Object.assign({bubblingMouseEvents:false},o)).addTo(layers[k]);mk.bindTooltip(label,{className:'mtip',direction:'top',offset:[0,-6]});mk.on('click',()=>openSheet(pt));markers.push(mk)};
@@ -375,14 +398,15 @@ function paintZone(){
   if(!map||typeof L==='undefined')return;
   if(zoneLayer){map.removeLayer(zoneLayer);zoneLayer=null}
   if(!ZDATA||zona==='todas'||zona==='sem')return;
-  const keys=descendants(zona);
+  const own=ZDATA.districts[zona];
+  const keys=own&&own.rings&&own.rings.length?new Set([zona]):descendants(zona);
   const grp=L.layerGroup();
   for(const id of keys){
     const d=ZDATA.districts[id];
     if(!d)continue;
     for(const ring of d.rings){
       if(ring.length<3)continue;
-      L.polygon(ring.map(p=>[-p[1],p[0]]),{color:'#ff4fa3',weight:1.5,fillColor:'#ff4fa3',fillOpacity:.08,interactive:false}).addTo(grp);
+      L.polygon(ring.map(p=>[-p[1],p[0]]),{color:'#ff4fa3',weight:1.5,fillColor:'#ff4fa3',fillOpacity:.08,interactive:false,renderer:map.options.renderer}).addTo(grp);
     }
   }
   zoneLayer=grp.addTo(map);
@@ -396,6 +420,61 @@ function goToZona(k){
     if(b2.isValid())map.fitBounds(b2,{padding:[40,40],maxZoom:5.5,animate:true});
   }
 }
+function attachSmoothZoom(map){
+  if(map.scrollWheelZoom)map.scrollWheelZoom.disable();
+  const el=map.getContainer();
+  let on=false,goal=0,cur=0,centerPt=null,anchor=null,mouse=null,raf=0,to=0,moved=false;
+  function centerAt(z){
+    const delta=mouse.subtract(centerPt);
+    return map.unproject(map.project(anchor,z).subtract(delta),z);
+  }
+  function tick(){
+    if(!on){raf=0;return}
+    cur=cur+(goal-cur)*0.32;
+    if(Math.abs(goal-cur)<0.0008)cur=goal;
+    cur=Math.max(map.getMinZoom(),Math.min(map.getMaxZoom(),cur));
+    const c=centerAt(cur);
+    if(!moved){map._moveStart(true,false);moved=true}
+    map._move(c,cur,{pinch:true,round:false});
+    raf=requestAnimationFrame(tick);
+  }
+  function end(){
+    on=false;
+    if(raf){cancelAnimationFrame(raf);raf=0}
+    const z=Math.max(map.getMinZoom(),Math.min(map.getMaxZoom(),goal));
+    cur=z;
+    if(mouse&&centerPt&&anchor)map._move(centerAt(z),z,{pinch:true,round:false});
+    map._moveEnd(true);
+    moved=false;
+  }
+  function onWheel(e){
+    if(e.target&&e.target.closest&&e.target.closest('.mpanel,#msheet,input,select,textarea,.leaflet-control'))return;
+    e.preventDefault();
+    e.stopPropagation();
+    let dy=e.deltaY;
+    if(e.deltaMode===1)dy*=16;
+    else if(e.deltaMode===2)dy*=100;
+    if(!on){
+      on=true;moved=false;
+      cur=map.getZoom();goal=cur;
+      centerPt=map.getSize().divideBy(2);
+      mouse=map.mouseEventToContainerPoint(e);
+      anchor=map.containerPointToLatLng(mouse);
+      if(map._panAnim)map._panAnim.stop();
+      map._stop();
+      raf=requestAnimationFrame(tick);
+    }
+    // ~220 px por nível: a pinça do Mac (ctrlKey, deltas pequenos) fica contínua
+    goal-=dy/220;
+    goal=Math.max(map.getMinZoom(),Math.min(map.getMaxZoom(),goal));
+    clearTimeout(to);
+    to=setTimeout(end,140);
+  }
+  el.addEventListener('wheel',onWheel,{passive:false});
+  map._smoothWheel=true;
+  window.__smoothZoom=true;
+}
+
 async function ensureMap(){
   await loadLeaflet();
   await loadZonas();
@@ -403,13 +482,12 @@ async function ensureMap(){
   map=L.map('lmap',{
     crs:L.CRS.Simple,
     minZoom:0,maxZoom:7,
-    zoomSnap:0.25,zoomDelta:0.5,
-    wheelPxPerZoomLevel:120,wheelDebounceTime:20,
+    zoomSnap:0,zoomDelta:0.5,
     zoomAnimation:true,fadeAnimation:true,markerZoomAnimation:false,
     preferCanvas:true,renderer:L.canvas({padding:0.5,tolerance:10}),
     attributionControl:true,zoomControl:true,
     bounceAtZoomLimits:false,
-    scrollWheelZoom:true,
+    scrollWheelZoom:false,
     maxBounds:[[-1100,-80],[80,1100]],
     maxBoundsViscosity:0.8
   });
@@ -421,6 +499,7 @@ async function ensureMap(){
     attribution:'Mapa: <a href="https://map.gtadb.org" target="_blank" rel="noopener">GTA VI Map Tiles (GTADB)</a> · Zonas e pontos: <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>'
   }).addTo(map);
   map.attributionControl.setPrefix(false);
+  attachSmoothZoom(map);
   window.__lmap=map;
   for(const c of CATS)layers[c.k]=L.layerGroup().addTo(map);
   const v=LS.get('mapaVista',null);
@@ -535,26 +614,20 @@ async function toggleR(r){
 $m('#msheet').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!sel)return;const a=b.dataset.a;
  if(a==='x')closeSheet();else if(a==='p')toggleP(sel.p);else if(a==='r')toggleR(sel.r);
  else if(a==='s')openSheet({t:'s',s:mapa.sem_posicao[+b.dataset.i]});else if(a==='sem')openSheet({t:'sem'})});
-$m('#mchips').addEventListener('click',e=>{const b=e.target.closest('.mchip');if(!b)return;show[b.dataset.k]=!show[b.dataset.k];LS.set('mapaCamadas',show);chips();draw()});
+$m('#mchips').addEventListener('click',e=>{const b=e.target.closest('.mcat,[data-k]');if(!b||!b.dataset.k)return;show[b.dataset.k]=!show[b.dataset.k];LS.set('mapaCamadas',show);draw()});
 $m('#mchaps').addEventListener('click',e=>{const b=e.target.closest('.mchip');if(!b)return;showCh[b.dataset.ch]=!showCh[b.dataset.ch];LS.set('mapaCapitulos',showCh);chips();draw()});
 $m('#mhide').onclick=()=>{hideDone=!hideDone;LS.set('mapaEsconderFeitos',hideDone);chips();draw()};
 $m('#magora').onclick=()=>{soAgora=!soAgora;LS.set('mapaAgora',soAgora);chips();draw()};
-$m('#mzonas').addEventListener('click',e=>{
-  const tw=e.target.closest('[data-branch]');
-  if(tw){const k=tw.dataset.branch;branchOpen[k]=branchOpen[k]===false;LS.set('mapaZonaRamos',branchOpen);renderZonas();return;}
-  const b=e.target.closest('.zbtn');if(!b||!b.dataset.z)return;
-  zona=b.dataset.z;LS.set('mapaZona',zona);draw();goToZona(zona);
+$m('#mzona').addEventListener('change',()=>{
+  zona=$m('#mzona').value||'todas';
+  LS.set('mapaZona',zona);draw();goToZona(zona);
 });
 $m('#msem').onclick=()=>openSheet({t:'sem'});
 $m('#mpanel').addEventListener('click',e=>{
   const all=e.target.closest('[data-all]');
   if(all){e.preventDefault();e.stopPropagation();
-    if(all.dataset.all==='cats'){const on=all.dataset.on==='1';for(const c of CATS)show[c.k]=on;LS.set('mapaCamadas',show);}
-    if(all.dataset.all==='chaps'){const on=all.dataset.on==='1';for(const c of CHAPS)showCh[c.k]=on;LS.set('mapaCapitulos',showCh);}
-    chips();draw();return;
+    if(all.dataset.all==='chaps'){const on=all.dataset.on==='1';for(const c of CHAPS)showCh[c.k]=on;LS.set('mapaCapitulos',showCh);draw()}
   }
-  const tog=e.target.closest('[data-tog]');
-  if(tog){const k=tog.dataset.tog;secOpen[k]=!(secOpen[k]!==false);LS.set('mapaSec',secOpen);chips();}
 });
 $m('#mlimpa').onclick=()=>{
   zona='todas';hideDone=false;soAgora=false;show=defaultShow();showCh=defaultCh();
@@ -564,16 +637,22 @@ $m('#mlimpa').onclick=()=>{
   if(map)map.fitBounds([[-775,215],[-230,610]]);
 };
 {const pan=$m('#mpanel'),tg=$m('#mtoggle');
- setPainel=o=>{pan.hidden=!o;tg.hidden=o;tg.setAttribute('aria-expanded',String(o));LS.set('mapaPainel',o)};
- setPainel(LS.get('mapaPainel',null)===null?innerWidth>=1000:!!LS.get('mapaPainel',false));
+ setPainel=o=>{pan.hidden=!o;tg.hidden=!!o;tg.setAttribute('aria-expanded',String(!!o));if(o)chips()};
+ setPainel(false);
  tg.onclick=()=>setPainel(true);$m('#mclose').onclick=()=>setPainel(false);}
-$m('#mq').addEventListener('input',()=>draw());
+let mqT=0;
+$m('#mq').addEventListener('input',()=>{clearTimeout(mqT);mqT=setTimeout(()=>draw(),180)});
+$m('#mq').addEventListener('search',()=>{clearTimeout(mqT);draw()});
 
-function lockPage(on){
+function syncHdr(){
   const top=document.getElementById('top');
   if(top)document.documentElement.style.setProperty('--hdr',top.offsetHeight+'px');
+}
+function lockPage(on){
+  syncHdr();
   document.documentElement.classList.toggle('mapa-on',!!on);
 }
+window.addEventListener('resize',()=>{if(!opened)return;syncHdr();if(map)map.invalidateSize({animate:false})});
 function onWheelLock(e){
   if(!opened)return;
   if(e.target.closest('#lmap,.leaflet-container,.mpanel,#msheet,.leaflet-control'))return;

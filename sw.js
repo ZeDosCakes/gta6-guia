@@ -1,5 +1,5 @@
-const CACHE = 'gta6-v24';
-const SHELL = ['./','./index.html','./app.css?v=24','./app.js?v=24','./mapa.css?v=24','./mapa.js?v=24','./missoes.js?v=24','./manifest.json','./icon.svg','./icon-180.png','./icon-512.png','./mapa-referencia.json','./mapa-zonas.json'];
+const CACHE = 'gta6-v25';
+const SHELL = ['./','./index.html','./app.css?v=25','./app.js?v=25','./mapa.css?v=25','./mapa.js?v=25','./missoes.js?v=25','./manifest.json','./icon.svg','./icon-180.png','./icon-512.png','./mapa-referencia.json','./mapa-zonas.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()).catch(()=>self.skipWaiting()));
 });

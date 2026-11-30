@@ -355,8 +355,10 @@ async function toggleDone(id, done){
     const j=await r.json();
     if(!r.ok) throw new Error(j.error||r.status);
     if(j.catalog) data.catalog=j.catalog;
-    else if(j.item){ const x=itemById(id); if(x) x.done=done; }
-    else { const x=itemById(id); if(x) x.done=done; }
+    else {
+      const x=itemById(id); if(x) x.done=done;
+      for(const p of (it.peers||[])){ const y=itemById(p.id); if(y) y.done=done; }
+    }
     // refresh catalog if present
     if(!j.catalog) await refreshCatalog();
   }catch(e){
@@ -438,7 +440,7 @@ $('#view-mais').addEventListener('click', e=>{
   onListClick(e);
 });
 $('#todo').onclick=()=>{ todoOnly=!todoOnly; LS.set('soPorFazer', todoOnly); render(); };
-$('#q').addEventListener('input',()=>{ if(view==='roteiro') renderRoteiro(); });
+let qT=0;$('#q').addEventListener('input',()=>{ clearTimeout(qT); qT=setTimeout(()=>{ if(view==='roteiro') renderRoteiro(); },160); });
 $('#tabbar').addEventListener('click', e=>{
   const b=e.target.closest('button[data-view]');
   if(!b) return;

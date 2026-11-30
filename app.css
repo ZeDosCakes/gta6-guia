@@ -158,3 +158,20 @@ body{padding-bottom:0;padding-left:calc(var(--side) + env(safe-area-inset-left))
 
 /* o mapa trata do layout quando está aberto; não deixar a página crescer */
 html.mapa-on #view-mapa.on{height:auto;min-height:0}
+
+/* leitura iPad/Mac e listas longas */
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+.search{font-size:16px}
+@media (min-width:820px){
+  html{font-size:17px}
+  .it{padding:12px 0}
+  .box{flex-basis:32px;width:32px;height:32px;margin-top:1px}
+  .ttl .t{line-height:1.4}
+  .det{padding-left:42px;font-size:1rem}
+  .caps{top:80px}
+}
+@media (min-width:1100px){
+  #view-roteiro.on{gap:24px}
+  .rmain{min-width:0}
+  .ttl .t{max-width:62rem}
+}
