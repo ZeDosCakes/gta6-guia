@@ -12,8 +12,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <title>GTA 6</title>
-<link rel="stylesheet" href="app.css?v=21">
-<link rel="stylesheet" href="mapa.css?v=21">
+<link rel="stylesheet" href="app.css?v=22">
+<link rel="stylesheet" href="mapa.css?v=22">
 </head>
 <body>
 <a class="skip" href="#conteudo">Saltar para o conteúdo</a>
@@ -34,11 +34,14 @@
 <main id="conteudo">
   <section class="view on" id="view-agora" data-view="agora"></section>
   <section class="view" id="view-roteiro" data-view="roteiro">
+    <nav class="caps" id="caps" aria-label="Capítulos"></nav>
+    <div class="rmain">
     <div class="toolbar">
       <input class="search" id="q" type="search" placeholder="Procurar missões, itens, dicas…" autocomplete="off" enterkeyhint="search" aria-label="Procurar">
       <button class="chip" id="todo" aria-pressed="false">Só por fazer</button>
     </div>
     <div class="list" id="list"></div>
+    </div>
   </section>
   <section class="view" id="view-mapa" data-view="mapa"></section>
   <section class="view" id="view-coleccoes" data-view="coleccoes"></section>
@@ -56,12 +59,12 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="shim.js"></script>
-<script src="missoes.js?v=21"></script>
-<script src="app.js?v=21"></script>
-<script src="mapa.js?v=21"></script>
+<script src="missoes.js?v=22"></script>
+<script src="app.js?v=22"></script>
+<script src="mapa.js?v=22"></script>
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=21').catch(()=>{});
+  navigator.serviceWorker.register('sw.js?v=22').catch(()=>{});
 }
 </script>
 </body>

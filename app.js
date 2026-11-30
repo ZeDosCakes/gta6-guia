@@ -214,6 +214,8 @@ function chName(n, title){
   return title||'Por confirmar';
 }
 
+function capShort(n){ return n>=1&&n<=5?'Cap. '+n:(n===6?'Após o fim':'Outros'); }
+function capLong(n, title){ const f=chName(n,title); return f.replace(/^Capítulo \d+ · /,''); }
 function renderRoteiro(q){
   const items=allItems();
   const query=(q||$('#q').value||'').trim().toLowerCase();
@@ -225,21 +227,38 @@ function renderRoteiro(q){
     byCap.get(n).push(it);
   }
   const caps=[...byCap.keys()].sort((a,b)=>a-b);
+  let sel=LS.get('roteiroCap', null);
+  if(sel===null || (sel!=='tudo' && !byCap.has(sel))){
+    sel=caps.find(n=>n<=6 && byCap.get(n).some(it=>!it.done)) ?? caps[0];
+  }
+  const nav=caps.map(n=>{
+    const its=byCap.get(n), d=its.filter(it=>it.done).length, pct=its.length?Math.round(100*d/its.length):0;
+    const on=!query && sel===n;
+    return `<button class="cap ${on?'on':''}" data-cap="${n}" aria-current="${on?'true':'false'}"><span class="cn">${esc(capShort(n))}</span><span class="cl">${esc(capLong(n, its[0]&&its[0].chapter))}</span><span class="cc">${d}/${its.length}</span><span class="cb"><i style="width:${pct}%"></i></span></button>`;
+  }).join('') + `<button class="cap ${!query&&sel==='tudo'?'on':''}" data-cap="tudo"><span class="cn">Tudo</span><span class="cl">Ver tudo</span><span class="cc">${items.filter(it=>it.done).length}/${items.length}</span></button>`;
+  $('#caps').innerHTML=nav;
+  const show = query || sel==='tudo' ? caps : [sel];
   const body=[];
-  for(const n of caps){
+  if(query) body.push(`<p class="note">A procurar em todos os capítulos.</p>`);
+  for(const n of show){
     let its=byCap.get(n);
     if(query) its=its.filter(it=>((it.title||'')+' '+(it.text||'')).toLowerCase().includes(query));
     const vis=todoOnly?its.filter(it=>!it.done):its;
-    if(query && !vis.length) continue;
-    const d=its.filter(it=>it.done).length;
+    if((query||show.length>1) && !vis.length) continue;
+    const all=byCap.get(n), d=all.filter(it=>it.done).length;
     const sid='ch-'+n;
-    const shut=LS.get('fecha-'+sid, false);
-    const empty = !vis.length && todoOnly ? `<p class="note">Nada por fazer aqui.</p>` : '';
-    body.push(`<section class="sec ${shut?'closed':''}" id="${sid}"><div class="sh" role="button" tabindex="0" aria-expanded="${!shut}" data-sid="${sid}"><h2>${esc(chName(n, its[0]&&its[0].chapter))}</h2><span class="ct">${d}/${its.length}</span></div><div class="sbody">${vis.map(it=>itemHTML(it,query)).join('')}${empty}</div></section>`);
+    const empty = !vis.length ? `<p class="note">${todoOnly?'Nada por fazer neste capítulo.':'Sem itens.'}</p>` : '';
+    body.push(`<section class="sec" id="${sid}"><div class="sh capsh"><h2>${esc(chName(n, all[0]&&all[0].chapter))}</h2><span class="ct">${d}/${all.length}</span></div><div class="sbody">${vis.map(it=>itemHTML(it,query)).join('')}${empty}</div></section>`);
   }
   $('#list').innerHTML=body.join('')||'<p class="note">Sem resultados.</p>';
   if(window.Mapa && Mapa.decorate) try{ Mapa.decorate(); }catch(e){}
 }
+document.addEventListener('click',e=>{
+  const b=e.target.closest('#caps .cap'); if(!b) return;
+  const v=b.dataset.cap; LS.set('roteiroCap', v==='tudo'?'tudo':Number(v));
+  const q=$('#q'); if(q&&q.value){ q.value=''; }
+  renderRoteiro(); window.scrollTo({top:0});
+});
 
 function renderColeccoes(){
   const items=allItems().filter(it=>it.kind==='collectible' || /cartas|armas únicas|carros|waink|medita|flamingo|estilos|roupas|revista|tesouro|objectos|murais|ahol|dobr/i.test(it.chapter||''));
@@ -390,7 +409,7 @@ function onListClick(e){
     if(openIds.has(itel.dataset.id)) openIds.delete(itel.dataset.id); else openIds.add(itel.dataset.id);
     render();
   }
-  const sh=e.target.closest('.sh');
+  const sh=e.target.closest('.sh[data-sid]');
   if(sh && sh.dataset.sid){
     const sid=sh.dataset.sid;
     const cur=LS.get('fecha-'+sid, false);
