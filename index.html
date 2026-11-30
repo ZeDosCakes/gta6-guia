@@ -12,8 +12,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <title>GTA 6</title>
-<link rel="stylesheet" href="app.css?v=20">
-<link rel="stylesheet" href="mapa.css?v=20">
+<link rel="stylesheet" href="app.css?v=21">
+<link rel="stylesheet" href="mapa.css?v=21">
 </head>
 <body>
 <a class="skip" href="#conteudo">Saltar para o conteúdo</a>
@@ -46,22 +46,22 @@
 </main>
 
 <nav id="tabbar" aria-label="Secções">
-  <button data-view="agora" aria-current="page"><span>Agora</span></button>
-  <button data-view="roteiro"><span>Roteiro</span></button>
-  <button data-view="mapa"><span>Mapa</span></button>
-  <button data-view="coleccoes"><span>Colecções</span></button>
-  <button data-view="mais"><span>Mais</span></button>
+  <button data-view="agora" aria-current="page"><span class="ic" aria-hidden="true">🧭</span><span class="lb">Agora</span></button>
+  <button data-view="roteiro"><span class="ic" aria-hidden="true">📜</span><span class="lb">Roteiro</span></button>
+  <button data-view="mapa"><span class="ic" aria-hidden="true">🗺️</span><span class="lb">Mapa</span></button>
+  <button data-view="coleccoes"><span class="ic" aria-hidden="true">🃏</span><span class="lb">Colecções</span></button>
+  <button data-view="mais"><span class="ic" aria-hidden="true">☰</span><span class="lb">Mais</span></button>
 </nav>
 
 <div class="toast" id="toast" role="status"></div>
 
 <script src="shim.js"></script>
-<script src="missoes.js?v=20"></script>
-<script src="app.js?v=20"></script>
-<script src="mapa.js?v=20"></script>
+<script src="missoes.js?v=21"></script>
+<script src="app.js?v=21"></script>
+<script src="mapa.js?v=21"></script>
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=20').catch(()=>{});
+  navigator.serviceWorker.register('sw.js?v=21').catch(()=>{});
 }
 </script>
 </body>

@@ -58,3 +58,24 @@ a.pin{font-size:14px;padding:9px 6px;margin:-9px -2px -9px 4px;text-decoration:n
 .mzonas{display:flex;flex-wrap:wrap;gap:6px;padding:6px 14px;background:rgba(13,11,20,.92)}
 #mapa .mbar{flex-wrap:wrap}
 #mapa{bottom:0}
+
+/* painel de filtros */
+#mapa{display:none}
+#mapa.on{display:flex}
+#lmap{position:absolute;inset:0}
+.mpanel{position:absolute;top:12px;right:12px;z-index:900;width:300px;max-width:calc(100% - 80px);max-height:calc(100% - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(18,15,26,.94);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:12px 12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.mpanel[hidden]{display:none}
+.mph{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.mph b{font-size:16px}
+.mph .mcount{flex:1;padding:0;border:0;background:none;font-size:12.5px;text-align:right}
+.mph .mx{width:36px;height:36px;font-size:18px}
+.mpanel .search{width:100%;box-sizing:border-box;min-height:44px;margin:0 0 6px}
+.msec{border-top:1px solid var(--line);padding:10px 0 2px;margin-top:6px}
+.msec h4{margin:0 0 8px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.mpanel .mchips,.mpanel .mzonas{flex-wrap:wrap;overflow:visible;padding:0;border:0;background:none;gap:6px}
+.mpanel .mchlab{display:none}
+.mpanel .mchip{min-height:36px;font-size:13.5px;padding:0 11px;white-space:normal;text-align:left}
+.mstate{display:flex;flex-direction:column;gap:6px}
+.mstate .chip{width:100%;justify-content:flex-start;text-align:left;min-height:42px}
+.mtoggle{position:absolute;top:12px;right:12px;z-index:899;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:rgba(18,15,26,.94);color:var(--text);font-size:15px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#mapa:has(#msheet.on) .mpanel{display:none}

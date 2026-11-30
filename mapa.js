@@ -52,7 +52,7 @@ function capAgora(){
 
 const $m=s=>document.querySelector(s);
 const view=document.createElement('div');view.id='mapa';
-view.innerHTML=`<div class="mbar"><input class="search" id="mq" type="search" placeholder="Procurar no mapa…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Procurar no mapa"><button class="chip" id="magora" aria-pressed="false">O que posso fazer agora</button><button class="chip" id="mhide" aria-pressed="false">Por fazer</button><button class="chip" id="msem">Sem posição</button></div><div class="mchips mzonas" id="mzonas" role="group" aria-label="Zona"></div><div class="mchips" id="mchips"></div><div class="mchips mchaps" id="mchaps" role="group" aria-label="Missões por capítulo"></div><div class="mcount" id="mcount"></div><div id="lmap"></div><div id="msheet" role="dialog" aria-label="Detalhes"></div>`;
+view.innerHTML=`<div id="lmap"></div><button class="mtoggle" id="mtoggle" aria-controls="mpanel" aria-expanded="false">☰ Filtros</button><aside class="mpanel" id="mpanel" aria-label="Filtros do mapa"><div class="mph"><b>Filtros</b><span class="mcount" id="mcount"></span><button class="mx" id="mclose" aria-label="Recolher filtros">×</button></div><input class="search" id="mq" type="search" placeholder="Procurar no mapa…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Procurar no mapa"><div class="msec"><h4>Mostrar</h4><div class="mstate"><button class="chip" id="magora" aria-pressed="false">O que posso fazer agora</button><button class="chip" id="mhide" aria-pressed="false">Só por fazer</button><button class="chip" id="msem">Sem posição no mapa</button></div></div><div class="msec"><h4>Zona</h4><div class="mchips mzonas" id="mzonas" role="group" aria-label="Zona"></div></div><div class="msec"><h4>Categorias</h4><div class="mchips" id="mchips"></div></div><div class="msec"><h4>Missões por capítulo</h4><div class="mchips mchaps" id="mchaps" role="group" aria-label="Missões por capítulo"></div></div></aside><div id="msheet" role="dialog" aria-label="Detalhes"></div>`;
 document.querySelector('main').appendChild(view);
 function loadLeaflet(){
  if(leafletP)return leafletP;
@@ -283,6 +283,7 @@ $m('#mzonas').addEventListener('click',e=>{const b=e.target.closest('.mchip');if
 });
 
 $m('#msem').onclick=()=>openSheet({t:'sem'});
+{const pan=$m('#mpanel'),tg=$m('#mtoggle');const setP=o=>{pan.hidden=!o;tg.hidden=o;tg.setAttribute('aria-expanded',String(o));LS.set('mapaPainel',o)};setP(LS.get('mapaPainel',null)===null?innerWidth>=1000:!!LS.get('mapaPainel',false));tg.onclick=()=>setP(true);$m('#mclose').onclick=()=>setP(false);}
 $m('#mq').addEventListener('input',()=>draw());
 async function open(focus){
  opened=true;view.classList.add('on');LS.set('mapaAberto',true);tabsState();
