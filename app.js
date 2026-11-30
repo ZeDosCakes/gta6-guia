@@ -214,8 +214,19 @@ function chName(n, title){
   return title||'Por confirmar';
 }
 
-function capShort(n){ return n>=1&&n<=5?'Cap. '+n:(n===6?'Após o fim':'Outros'); }
-function capLong(n, title){ const f=chName(n,title); return f.replace(/^Capítulo \d+ · /,''); }
+function capShort(n){
+  if(n>=1&&n<=5) return 'Cap. '+n;
+  if(n===6) return 'Após o fim';
+  if(n===7) return 'Colecções';
+  if(n===9) return 'Sem capítulo';
+  return 'Outros';
+}
+function capLong(n, title){
+  if(n===7) return 'Coleccionáveis';
+  if(n===9) return 'Por confirmar';
+  const f=chName(n,title);
+  return f.replace(/^Capítulo \d+ · /,'');
+}
 function renderRoteiro(q){
   const items=allItems();
   const query=(q||$('#q').value||'').trim().toLowerCase();
