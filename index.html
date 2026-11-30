@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d0b14">
+<meta name="apple-mobile-web-app-title" content="GTA 6">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<title>GTA 6</title>
+<link rel="stylesheet" href="app.css?v=20">
+<link rel="stylesheet" href="mapa.css?v=20">
+</head>
+<body>
+<a class="skip" href="#conteudo">Saltar para o conteúdo</a>
+<header id="top">
+  <div class="brand">
+    <div class="ring" id="gring" aria-hidden="true"></div>
+    <div>
+      <h1>GTA 6</h1>
+      <p class="sub" id="sub">A carregar…</p>
+    </div>
+  </div>
+  <div class="sync" id="sync"><span class="dot"></span><span id="synctxt">A ligar…</span></div>
+</header>
+
+<!-- Compatibilidade com o mapa.js antigo: tabs e lista ocultáveis -->
+<div id="tabs" class="legacy-tabs" hidden></div>
+
+<main id="conteudo">
+  <section class="view on" id="view-agora" data-view="agora"></section>
+  <section class="view" id="view-roteiro" data-view="roteiro">
+    <div class="toolbar">
+      <input class="search" id="q" type="search" placeholder="Procurar missões, itens, dicas…" autocomplete="off" enterkeyhint="search" aria-label="Procurar">
+      <button class="chip" id="todo" aria-pressed="false">Só por fazer</button>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+  <section class="view" id="view-mapa" data-view="mapa"></section>
+  <section class="view" id="view-coleccoes" data-view="coleccoes"></section>
+  <section class="view" id="view-mais" data-view="mais"></section>
+</main>
+
+<nav id="tabbar" aria-label="Secções">
+  <button data-view="agora" aria-current="page"><span>Agora</span></button>
+  <button data-view="roteiro"><span>Roteiro</span></button>
+  <button data-view="mapa"><span>Mapa</span></button>
+  <button data-view="coleccoes"><span>Colecções</span></button>
+  <button data-view="mais"><span>Mais</span></button>
+</nav>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="shim.js"></script>
+<script src="missoes.js?v=20"></script>
+<script src="app.js?v=20"></script>
+<script src="mapa.js?v=20"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js?v=20').catch(()=>{});
+}
+</script>
+</body>
+</html>
