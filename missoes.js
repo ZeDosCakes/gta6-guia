@@ -52,6 +52,7 @@ function parseItem(it){
  const tips=(it.tips||[]).map(t=>links(t.replace(/^💡\s*/,''),videos));
  const must=MUST_RE.test(it.text+' '+(it.tips||[]).join(' '));
  s=stripSrc(s.replace(/\s*·?\s*⚠\uFE0F?\s*PERD[ÍI]VEL\b/gi,'').replace(/\s*⚠\s*spoilers/gi,''));
+ s=s.replace(/^\s*Opcional\s*·\s*/i,'');
  let title,rest;const b=s.match(/^\*\*(.+?)\*\*\s*(.*)$/);
  if(b){title=b[1];rest=b[2]}else{
   const [p,un]=protect(s);let i=p.length;

@@ -175,3 +175,15 @@ html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
   .rmain{min-width:0}
   .ttl .t{max-width:62rem}
 }
+
+.perd{margin:12px 0;border:1px solid var(--warn);border-radius:12px;background:rgba(255,160,60,.08)}
+.perdbar{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;background:none;border:0;color:var(--warn);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.perdbar .pt{flex:1}
+.perdbody{display:none;padding:0 10px 8px}
+.perd.open .perdbody{display:block}
+.optsh{display:flex;align-items:center;gap:10px;margin:22px 0 4px;padding-top:12px;border-top:2px solid var(--line)}
+.optsh h3{margin:0;flex:1;font-size:1rem;color:var(--orange)}
+.gsh{min-height:40px;border-bottom:1px solid var(--line)}
+.gsh h4{margin:0;flex:1;font-size:.92rem}
+.chev{color:var(--mut);font-size:.8rem}
+.gsec.closed .sbody{display:none}

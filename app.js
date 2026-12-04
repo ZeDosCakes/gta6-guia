@@ -94,7 +94,11 @@ function detHTML(it){
   else h+=`<p class="note">vídeo: sem registo</p>`;
   if(steps.length) h+=`<div class="msub">Como fazer</div><ol class="mpass">${steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`;
   if(tips.length) h+=`<div class="dicas">${tips.map(t=>`<p>${esc(String(t).replace(/^💡\s*/,''))}</p>`).join('')}</div>`;
-  if(ex && ex.mapa && ex.mapa.length) h+=`<p><a class="pin" href="#mapa" data-pin="${esc(ex.mapa[0].pin)}">📍 Ver no mapa</a></p>`;
+  if(it.liga){
+    const nm=ids=>(ids||[]).map(i=>itemById(i)).filter(Boolean).map(x=>`${x.done?'✓ ':''}${esc((x.title||'').slice(0,60))}`).join(' · ');
+    if((it.liga.filhos||[]).length) h+=`<p class="note">Inclui (marca em conjunto): ${nm(it.liga.filhos)}</p>`;
+    if((it.liga.pais||[]).length) h+=`<p class="note">Faz parte de: ${nm(it.liga.pais)}</p>`;
+  }
   h+='</div>';
   return h;
 }
@@ -227,12 +231,70 @@ function capLong(n, title){
   const f=chName(n,title);
   return f.replace(/^Capítulo \d+ · /,'');
 }
+function rowHTML(it,q){
+  let h=itemHTML(it,q);
+  for(const cid of (it.liga&&it.liga.filhos)||[]){
+    const c=itemById(cid); if(!c) continue;
+    h+=itemHTML(c,q).replace('class="it ','class="it sub nested ');
+  }
+  return h;
+}
+
+const isMainIt=it=>!!(it.is_main||it.kind==='main');
+const isPerd=it=>(it.badges||[]).some(b=>/perd/i.test(b));
+const GRUPOS=['Cartas','Revistas e livros','Armas','Carros e veículos','Relógios','Roupa','Coleccionáveis','Operações e assaltos','Troféus e desafios','Actividades e outros'];
+function grupoOf(it){
+  const e=extraOf(it)||{}, tp=e.tipo||'', t=(it.title||'').trim();
+  if(tp==='carta'||/^carta\b/i.test(t)) return 'Cartas';
+  if(/^(revistas?|livros?)\b|revistas?,? (e )?livros/i.test(t)) return 'Revistas e livros';
+  if(/relógio/i.test(t)) return 'Relógios';
+  if(tp==='arma'||/\b(sniper|pistola|espingarda|metralhadora|laird|nipper|kalinga|cockroach|m306|comshot|arpão|faca|rockets?|gun|armas?)\b/i.test(t)) return 'Armas';
+  if(tp==='veiculo'||tp==='carro'||/\b(maibatsu|übermacht|progen|vapid|albany|classique|invetero|granforma|truffade|carros?|supercarros|veículos?|garagens?)\b/i.test(t)) return 'Carros e veículos';
+  if(/^(roupas?|fato|chapéu)\b/i.test(t)) return 'Roupa';
+  if(it.kind==='collectible'||tp==='coleccionavel'||/marco waink|meditaç|etiquetas|murais/i.test(t)) return 'Coleccionáveis';
+  if(tp==='operacao'||/\b(cofres?|bancos?|assaltos?|payday|smash|kolts)\b/i.test(t)) return 'Operações e assaltos';
+  if(tp==='trofeu'||(it.badges||[]).includes('Troféu')) return 'Troféus e desafios';
+  return 'Actividades e outros';
+}
+function transitionOf(mains){ return mains.find(isPerd)||mains[mains.length-1]||null; }
+function chapterBody(n, all, vis, query, empty){
+  const mains=all.filter(isMainIt);
+  const tr=(n>=1&&n<=5)?transitionOf(mains):null;
+  const perdAll=tr?all.filter(it=>!isMainIt(it)&&isPerd(it)):[];
+  const perdSet=new Set(perdAll.map(it=>it.id));
+  let out='';
+  for(const it of vis.filter(isMainIt)){
+    if(tr && perdAll.length && it.id===tr.id){
+      const pd=perdAll.filter(x=>x.done).length, open=LS.get('perd-'+n,false);
+      const P=typeof Missoes!=='undefined'?Missoes.parsed(tr):null;
+      const rows=(todoOnly?perdAll.filter(x=>!x.done):perdAll).map(x=>rowHTML(x,'-')).join('');
+      out+=`<div class="perd ${open?'open':''}"><button class="perdbar" data-perd="${n}" aria-expanded="${open}"><span class="pw">⚠</span><span class="pt">Antes de «${esc((P&&P.title)||tr.title)}»: ${perdAll.length-pd?`${perdAll.length-pd} perdíve${perdAll.length-pd===1?'l':'is'} por fazer`:'perdíveis todos feitos'}</span><span class="ct">${pd}/${perdAll.length}</span><span class="chev">${open?'▴':'▾'}</span></button><div class="perdbody">${rows||'<p class="note">Nada por fazer aqui.</p>'}</div></div>`;
+    }
+    out+=rowHTML(it,query);
+  }
+  const rest=vis.filter(it=>!isMainIt(it)&&!perdSet.has(it.id));
+  if(rest.length){
+    const by=new Map();
+    for(const it of rest){ const g=grupoOf(it); if(!by.has(g)) by.set(g,[]); by.get(g).push(it); }
+    const restAll=all.filter(it=>!isMainIt(it)&&!perdSet.has(it.id));
+    out+=`<div class="optsh"><h3>Opcionais do capítulo</h3><span class="ct">${restAll.filter(x=>x.done).length}/${restAll.length}</span></div>`;
+    for(const g of GRUPOS){
+      const L=by.get(g); if(!L) continue;
+      const sid='g'+n+'-'+g, closed=LS.get('fecha-'+sid,false);
+      const gAll=restAll.filter(it=>grupoOf(it)===g);
+      out+=`<div class="gsec ${closed?'closed':''}"><div class="sh gsh" data-sid="${esc(sid)}"><h4>${esc(g)}</h4><span class="ct">${gAll.filter(x=>x.done).length}/${gAll.length}</span><span class="chev">${closed?'▾':'▴'}</span></div><div class="sbody">${L.map(it=>rowHTML(it,'-')).join('')}</div></div>`;
+    }
+  }
+  return out+empty;
+}
 function renderRoteiro(q){
   const items=allItems();
   const query=(q||$('#q').value||'').trim().toLowerCase();
   const byCap=new Map();
+  const isChild=new Set(Object.keys((data.catalog.links||{}).pais||{}));
   for(const it of items){
     if(it.kind==='collectible' && !it.chap_n) continue;
+    if(isChild.has(it.id)) continue;
     const n=it.chap_n||8;
     if(!byCap.has(n)) byCap.set(n, []);
     byCap.get(n).push(it);
@@ -253,13 +315,14 @@ function renderRoteiro(q){
   if(query) body.push(`<p class="note">A procurar em todos os capítulos.</p>`);
   for(const n of show){
     let its=byCap.get(n);
-    if(query) its=its.filter(it=>((it.title||'')+' '+(it.text||'')).toLowerCase().includes(query));
+    if(query) its=its.filter(it=>((it.title||'')+' '+(it.text||'')+' '+((it.liga&&it.liga.filhos)||[]).map(c=>{const x=itemById(c);return x?x.title:''}).join(' ')).toLowerCase().includes(query));
     const vis=todoOnly?its.filter(it=>!it.done):its;
     if((query||show.length>1) && !vis.length) continue;
     const all=byCap.get(n), d=all.filter(it=>it.done).length;
     const sid='ch-'+n;
     const empty = !vis.length ? `<p class="note">${todoOnly?'Nada por fazer neste capítulo.':'Sem itens.'}</p>` : '';
-    body.push(`<section class="sec" id="${sid}"><div class="sh capsh"><h2>${esc(chName(n, all[0]&&all[0].chapter))}</h2><span class="ct">${d}/${all.length}</span></div><div class="sbody">${vis.map(it=>itemHTML(it,query)).join('')}${empty}</div></section>`);
+    const inner = query ? vis.map(it=>rowHTML(it,query)).join('')+empty : chapterBody(n, all, vis, query, empty);
+    body.push(`<section class="sec" id="${sid}"><div class="sh capsh"><h2>${esc(chName(n, all[0]&&all[0].chapter))}</h2><span class="ct">${d}/${all.length}</span></div><div class="sbody">${inner}</div></section>`);
   }
   $('#list').innerHTML=body.join('')||'<p class="note">Sem resultados.</p>';
   if(window.Mapa && Mapa.decorate) try{ Mapa.decorate(); }catch(e){}
@@ -270,25 +333,6 @@ document.addEventListener('click',e=>{
   const q=$('#q'); if(q&&q.value){ q.value=''; }
   renderRoteiro(); window.scrollTo({top:0});
 });
-
-function renderColeccoes(){
-  const items=allItems().filter(it=>it.kind==='collectible' || /cartas|armas únicas|carros|waink|medita|flamingo|estilos|roupas|revista|tesouro|objectos|murais|ahol|dobr/i.test(it.chapter||''));
-  const groups=new Map();
-  for(const it of items){
-    const k=it.chapter||'Outros';
-    if(!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(it);
-  }
-  const q=($('#q')&&view==='roteiro'?$('#q').value:'').trim().toLowerCase();
-  let html='<p class="note">O que já tem capítulo aparece também no Roteiro, no momento certo. Aqui está tudo por tipo, sem repetir o visto — é o mesmo item.</p>';
-  for(const [k,its0] of groups){
-    const its=todoOnly?its0.filter(it=>!it.done):its0;
-    if(!its.length) continue;
-    const d=its0.filter(it=>it.done).length;
-    html+=`<section class="sec"><div class="subh"><h3>${esc(k)}</h3><span class="ct">${d}/${its0.length}</span></div><div class="items">${its.map(it=>itemHTML(it,'-')).join('')}</div></section>`;
-  }
-  $('#view-coleccoes').innerHTML=html;
-}
 
 function renderMais(){
   const cats=(cem&&cem.categorias)||[];
@@ -312,17 +356,17 @@ function renderMais(){
   $('#view-mais').innerHTML = `<article class="card"><h2>O que falta para os 100%</h2><p class="meta">${esc(nota)}</p><ul class="cem">${cats.map(c=>`<li><span>${esc(c.n)}</span><span>${c.alvo}${c.de?' de '+c.de:''}${c.unidade?' '+c.unidade:''}</span></li>`).join('')}</ul></article>${g}${amigo}`;
 }
 
-function setView(name){
+function setView(name, focus){
+  if(name==='coleccoes'){ LS.set('roteiroCap',7); name='roteiro'; }
   view=name;
   $$('#tabbar button').forEach(b=>b.setAttribute('aria-current', b.dataset.view===name?'page':null));
   $$('.view').forEach(v=>v.classList.toggle('on', v.id==='view-'+name));
   tab = name==='roteiro'?'todo':name;
   window.tab=tab;
-  if(name==='mapa'){ if(window.Mapa) Mapa.open(); }
+  if(name==='mapa'){ if(window.Mapa) Mapa.open(focus); }
   else { if(window.Mapa) Mapa.close(); }
   if(name==='agora') renderAgora();
   if(name==='roteiro') renderRoteiro();
-  if(name==='coleccoes') renderColeccoes();
   if(name==='mais') renderMais();
 }
 
@@ -335,15 +379,37 @@ function applyLocalDone(){
   }
 }
 
+/* Ligações roteiro <-> colecções (igual ao cascade_plan do servidor): pai = E dos filhos. */
+function cascadePlan(start, done){
+  const L=(data&&data.catalog&&data.catalog.links)||{}, fil=L.filhos||{}, pais=L.pais||{};
+  const st={}; for(const it of allItems()) st[it.id]=!!it.done;
+  const plan=[[start,!!done]], q=[start]; st[start]=!!done;
+  const setv=(c,v)=>{ if(st[c]===undefined||st[c]===v) return; st[c]=v; plan.push([c,v]); q.push(c); };
+  while(q.length){
+    const n=q.shift(), d=st[n];
+    if(d){
+      for(const c of fil[n]||[]) setv(c,true);
+      for(const pa of pais[n]||[]) if((fil[pa]||[]).every(x=>st[x])) setv(pa,true);
+    }else{
+      for(const c of fil[n]||[]) setv(c,false);
+      for(const pa of pais[n]||[]) setv(pa,false);
+    }
+  }
+  return plan;
+}
+
 async function toggleDone(id, done){
   const it=itemById(id);
   if(!it) return;
   if(MODO==='local'){
     const local=LS.get('vistosLocais', {});
-    local[id]=done;
-    for(const p of it.peers||[]) local[p.id]=done;
+    for(const [cid,d] of cascadePlan(it.id,done)){
+      const x=itemById(cid); if(!x) continue;
+      local[cid]=d;
+      for(const p of x.peers||[]) local[p.id]=d;
+      x.done=d;
+    }
     LS.set('vistosLocais', local);
-    it.done=done;
     render();
     toast(done?'Marcado neste aparelho.':'Por fazer neste aparelho.');
     return;
@@ -388,13 +454,15 @@ function render(){
   $('#todo').setAttribute('aria-pressed', todoOnly);
   if(view==='agora') renderAgora();
   if(view==='roteiro') renderRoteiro();
-  if(view==='coleccoes') renderColeccoes();
   if(view==='mais') renderMais();
 }
 window.render=render;
+window.GTA6={setView,extraOf,itemById,allItems};
 window.load=async function(){ try{ await refreshCatalog(); }catch(e){} render(); };
 
 function onListClick(e){
+  const pb=e.target.closest('[data-perd]');
+  if(pb){ const k='perd-'+pb.dataset.perd; LS.set(k, !LS.get(k,false)); render(); return; }
   const go=e.target.closest('[data-go]');
   if(go){ setView(go.dataset.go); return; }
   const open=e.target.closest('[data-open]');
@@ -433,7 +501,6 @@ function onListClick(e){
 
 $('#list').addEventListener('click', onListClick);
 $('#view-agora').addEventListener('click', onListClick);
-$('#view-coleccoes').addEventListener('click', onListClick);
 $('#view-mais').addEventListener('click', e=>{
   if(e.target.id==='modo-local'){ LS.set('modo','local'); location.search='?modo=local'; }
   if(e.target.id==='modo-servidor'){ LS.set('modo','servidor'); location.search='?modo=servidor'; }
